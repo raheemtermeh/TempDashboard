@@ -15,9 +15,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10MB
       },
       manifest: {
-        name: "Fun Zone",
-        short_name: "FunZone",
-        description: "اپلیکیشن مدیریت رویدادهای فان زون",
+        name: "SECURE.AI",
+        short_name: "SECURE.AI",
+        description: "اپلیکیشن",
         theme_color: "#F01B29",
         background_color: "#ffffff",
         display: "standalone",

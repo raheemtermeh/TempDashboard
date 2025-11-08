@@ -1,81 +1,103 @@
-import  { Suspense, lazy, useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
-import { useAppSelector } from "./app/hooks";
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 
-import DashboardLayout from "./components/layout/DashboardLayout";
-import LoginPage from "./pages/LoginPage";
-import PwaReloadPrompt from "./components/common/PwaReloadPrompt";
-import LoadingSpinner from "./components/common/LoadingSpinner"; 
-import Roleprivacy from "./pages/Roleprivacy";
-import About from "./pages/About";
+// Layout Components (Layout)
+import MainLayout from "./components/layout/MainLayout.jsx"; // شامل Sidebar
 
-const EventsPage = lazy(() => import("./pages/EventsPage"));
-const OrdersPage = lazy(() => import("./pages/OrdersPage"));
-const OrderDetailsPage = lazy(() => import("./pages/OrderDetailsPage"));
-const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
-const FinancialReportPage = lazy(() => import("./pages/FinancialReportPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const ReportIssuePage = lazy(() => import("./pages/ReportIssuePage"));
-const SupportPage = lazy(() => import("./pages/SupportPage"));
-const FaqPage = lazy(() => import("./pages/FaqPage"));
+// Core Components (پایه)
+import Login from "./components/modules/Login.jsx";
+import ClientForm from "./components/modules/ClientForm.jsx";
+import DataFiles from "./components/modules/Reports/DataFiles.jsx"; // صفحه گزارش‌ها
+import Dashboard from "./components/modules/Dashboard/Dashboard.jsx"; // صفحه اصلی/داشبورد جدید
+import Settings from "./components/modules/Settings.jsx"; // صفحه تنظیمات
+import AssetInventory from './components/modules/AssetInventory'; // 👈 صفحه جدید
+import Remediation from './components/modules/Remediation';
 
-function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const { mode } = useAppSelector((state) => state.theme);
 
-  useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(mode);
-    localStorage.setItem("theme", mode);
+// Placeholder برای صفحات خصوصی
+const PrivateRoute = ({ children, isAuthenticated }) => {
+  // اگر کاربر احراز هویت شده باشد، محتوا را داخل MainLayout (با Sidebar) نمایش می‌دهد.
+  return isAuthenticated ? (
+    <MainLayout>{children}</MainLayout>
+  ) : (
+    <Navigate to="/login" />
+  );
+};
 
-  }, [mode]);
-
-  const handleLoginSuccess = () => setIsLoggedIn(true);
-  const handleLogout = () => setIsLoggedIn(false);
+const App = () => {
+  // Mock State - در برنامه واقعی باید با Context/Redux مدیریت شود
+  const [isAuthenticated, setIsAuthenticated] = React.useState(true); // فرض می‌کنیم کاربر لاگین کرده است
 
   return (
-    <>
-      <PwaReloadPrompt />
-      
-        <Suspense fallback={<LoadingSpinner />}>
-            {isLoggedIn ? (
-              <Routes>
-                <Route
-                  path="/"
-                  element={<DashboardLayout onLogout={handleLogout} />}
-                >
-                  <Route index element={<EventsPage />} />
-                  <Route path="orders" element={<OrdersPage />} />
-                  <Route
-                    path="orders/:orderId"
-                    element={<OrderDetailsPage />}
-                  />
-                  <Route path="notifications" element={<NotificationsPage />} />
-                  <Route
-                    path="financial-report"
-                    element={<FinancialReportPage />}
-                  />
-                  <Route path="profile" element={<ProfilePage />} />
-                  <Route path="report-issue" element={<ReportIssuePage />} />
-                  <Route path="support" element={<SupportPage />} />
-                  <Route path="faq" element={<FaqPage />} />
-                  <Route path="privacy" element={<Roleprivacy />} />
-                  <Route path="about" element={<About />} />
-                </Route>
-              </Routes>
-            ) : (
-              <Routes>
-                <Route
-                  path="*"
-                  element={<LoginPage onLoginSuccess={handleLoginSuccess} />}
-                />
-              </Routes>
-            )}
-        </Suspense>
-  
-    </>
+    // فرض می‌کنیم BrowserRouter و NotificationProvider در main.jsx/index.jsx وجود دارد
+    <Routes>
+      {/* 1. صفحه عمومی */}
+      <Route
+        path="/login"
+        element={<Login onLogin={() => setIsAuthenticated(true)} />}
+      />
+
+      {/* 2. صفحات خصوصی (با Sidebar و MainLayout) */}
+      <Route
+        path="/dashboard"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <Dashboard />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/form"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <ClientForm />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/reports"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <DataFiles />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <Settings />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/assets"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <AssetInventory />
+          </PrivateRoute>
+        }
+      />
+
+      {/* 👈 روت جدید: Remediation */}
+      <Route
+        path="/remediation"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated}>
+            <Remediation />
+          </PrivateRoute>
+        }
+      />
+
+      {/* 3. مسیر پیش فرض */}
+      <Route
+        path="/"
+        element={
+          <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />
+        }
+      />
+    </Routes>
   );
-}
+};
 
 export default App;
